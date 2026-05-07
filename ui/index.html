@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sai — AMD Edition</title>
+  <!-- Set content to your SAI_SERVER_TOKEN value, or pass ?token=... in the URL -->
+  <meta name="sai-token" content="">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --yellow:    #f59e0b;
+      --blue:      #0ea5e9;
+      --green:     #10b981;
+      --red:       #ef4444;
+      --purple:    #7c3aed;
+      --amd:       #ed1c24;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 14px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(22, 27, 34, 0.95);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .logo span {
+      color: var(--amd);
+    }
+
+    .badge-amd {
+      font-size: 10px;
+      background: var(--amd);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s ease;
+    }
+
+    .status-dot.yellow  { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+    .status-dot.blue    { background: var(--blue);   box-shadow: 0 0 6px var(--blue); }
+    .status-dot.green   { background: var(--green);  box-shadow: 0 0 6px var(--green); }
+    .status-dot.red     { background: var(--red);    box-shadow: 0 0 6px var(--red); }
+
+    /* ── Track + Command bar ─────────────────────── */
+    .command-bar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .track-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      display: none;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .track-badge.SIMPLE  { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); display: inline-block; }
+    .track-badge.BROWSER { background: rgba(124,58,237,0.15); color: #a78bfa;       border: 1px solid rgba(124,58,237,0.3); display: inline-block; }
+    .track-badge.DESKTOP { background: rgba(14,165,233,0.15); color: var(--blue);   border: 1px solid rgba(14,165,233,0.3); display: inline-block; }
+
+    .command-text {
+      color: var(--muted);
+      font-size: 13px;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .command-text.active {
+      color: var(--text);
+    }
+
+    /* ── Step log ────────────────────────────────── */
+    .step-log {
+      flex: 1;
+      padding: 14px 20px;
+      overflow-y: auto;
+      min-height: 200px;
+      max-height: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-log:empty::before {
+      content: "Waiting for commands...";
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .step-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid transparent;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .step-entry.pending {
+      border-color: rgba(14,165,233,0.2);
+      background: rgba(14,165,233,0.05);
+    }
+
+    .step-entry.done {
+      border-color: rgba(16,185,129,0.15);
+    }
+
+    .step-entry.error {
+      border-color: rgba(239,68,68,0.2);
+      background: rgba(239,68,68,0.05);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-icon {
+      font-size: 13px;
+      line-height: 1.6;
+      flex-shrink: 0;
+    }
+
+    .step-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .step-text .step-num {
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border: 2px solid var(--muted);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Status bar ──────────────────────────────── */
+    .status-bar {
+      padding: 8px 20px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.2s ease;
+    }
+
+    .status-bar.yellow { color: var(--yellow); }
+    .status-bar.blue   { color: var(--blue); }
+    .status-bar.green  { color: var(--green); }
+    .status-bar.red    { color: var(--red); }
+
+    /* ── Input row ───────────────────────────────── */
+    .input-row {
+      display: flex;
+      align-items: center;
+      padding: 14px 20px;
+      gap: 10px;
+    }
+
+    .cmd-input {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .cmd-input:focus {
+      border-color: var(--blue);
+    }
+
+    .cmd-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .cmd-input::placeholder {
+      color: var(--muted);
+    }
+
+    .send-btn {
+      background: var(--blue);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: white;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      opacity: 0.85;
+    }
+
+    /* ── WS status footer ────────────────────────── */
+    .footer {
+      padding: 8px 20px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ws-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ws-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .ws-dot.connected { background: var(--green); }
+    .ws-dot.connecting { background: var(--yellow); }
+    .ws-dot.disconnected { background: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <div class="logo">Sai <span>—</span> AMD Edition</div>
+        <div class="badge-amd">MI300X</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div id="status-dot" class="status-dot"></div>
+      </div>
+    </div>
+
+    <!-- Current command / track -->
+    <div class="command-bar">
+      <div id="track-badge" class="track-badge"></div>
+      <div id="command-text" class="command-text">Ready</div>
+    </div>
+
+    <!-- Step log -->
+    <div id="step-log" class="step-log"></div>
+
+    <!-- Status message -->
+    <div id="status-bar" class="status-bar">Connecting to server...</div>
+
+    <!-- Input -->
+    <div class="input-row">
+      <input
+        id="cmd-input"
+        class="cmd-input"
+        type="text"
+        placeholder="Enter a command..."
+        disabled
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="send-btn" class="send-btn" disabled>→</button>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="ws-badge">
+        <div id="ws-dot" class="ws-dot connecting"></div>
+        <span id="ws-label">Connecting...</span>
+      </div>
+      <div>Qwen · vLLM · ROCm · AMD Instinct MI300X</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
