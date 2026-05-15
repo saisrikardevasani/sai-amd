@@ -1,10 +1,33 @@
 # Sai V2 — AMD Hackathon Edition
 
+> **Status: 🚧 In Active Development** — V2 was built for the AMD Instinct MI300X Hackathon and is being continued. The AMD endpoint and full demo flow are not always live; OpenRouter fallback is available for offline development.
+
 > *"Navigate to Twitter privacy settings and turn off data sharing."*
 > Sai reads your command, routes it to the right execution track, and executes autonomously.
 
 **Built on:** [Sai V1](https://github.com/GodlyDonuts/sai) (winner, Amazon Nova AI Hackathon)  
 **Upgraded for:** AMD Instinct MI300X · Qwen on vLLM/ROCm · Playwright MCP · Web UI
+
+---
+
+## What's implemented today
+
+- **FastAPI server** — dual WebSocket gateway (`/ws/ui` for browser, `/ws/client` for local Python client)
+- **3-way task router** — Qwen classifies each command into SIMPLE / BROWSER / DESKTOP
+- **SIMPLE track** — executor for single OS actions (open app, hotkey, open URL) via PyAutoGUI instructions
+- **BROWSER track** — Playwright browser agent using accessibility tree navigation (no vision, fast — 1–3s/step vs 12–16s in V1)
+- **DESKTOP track** — Qwen-VL vision agent: Plan → Act → Verify loop with annotated screenshots (rulers + crosshair)
+- **Web UI** — HTML/JS status panel with WebSocket state machine and live task feed
+- **Python local client** — screen capture, AppleScript app context, PyAutoGUI executor
+- **PRD + architecture docs** — full product spec and component diagram in `docs/`
+
+## In progress / next milestones
+
+- Demo command stability across AMD endpoint availability windows
+- AMD MI300X endpoint robustness and error recovery
+- Fallback path testing (OpenRouter) for offline demo
+- Model latency benchmarks: Qwen2.5-72B vs Qwen2-VL-72B on MI300X
+- Voice input re-integration (port V1 Picovoice + ElevenLabs pipeline)
 
 ---
 
